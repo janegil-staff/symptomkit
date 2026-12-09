@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+- `summarize`: coverage, symptom days (count, rate, per 30 days from answered
+  days only), each symptom (mean, mean on symptom days, max, score counts),
+  medications and medication days by kind, an optional app-defined
+  `medicationLimit`, measures (mean, median, min, max, first, last), streaks
+  broken by unanswered days, and warnings (`LOW_COVERAGE`, `FEW_DAYS`,
+  `PARTIAL_ENTRIES`) with an `enoughData` flag.
+- `monthly`, `rolling` (symptom-day share or a symptom's mean), `trend`
+  (better / worse / same / unknown) and `triggers` (same day or next day,
+  with enough data required on both sides).
+
 ## 0.1.0 — unreleased
 
 - Days as `"YYYY-MM-DD"` strings with exact calendar arithmetic: `addDays`,

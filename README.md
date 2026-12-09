@@ -11,9 +11,9 @@ npm install symptomkit
 
 No dependencies · ESM · TypeScript types included · Node, browsers, Expo / React Native
 
-> **Status: 0.1 — building in the open.** Days, diary definitions, entries and
-> the log are done and tested. Coming next: statistics, a doctor report in 35
-> languages, and FHIR export. See the [roadmap](#roadmap).
+> **Status: 0.2 — building in the open.** Days, diary definitions, entries,
+> the log and statistics are done and tested. Coming next: a doctor report in
+> 35 languages, and FHIR export. See the [roadmap](#roadmap).
 
 symptomkit **describes and summarises** what a patient records. It doesn't
 diagnose, advise or score licensed questionnaires.
@@ -166,11 +166,60 @@ Loading refuses a log from another diary, or from a *newer* version of this
 one (an older log loads fine). Entries you get out are copies, so changing
 them can't change the log behind your back.
 
+## Statistics
+
+Computed only from days that were filled in. Every result says how much data
+is behind it, and gaps are never counted as good days.
+
+```js
+// report.js
+import { summarize, monthly, rolling, trend, triggers } from "symptomkit";
+
+const s = summarize(log, {
+  from: "2026-11-01",
+  to: "2026-11-30",
+  medicationLimit: { kinds: ["acute"], days: 10, per: 30 }, // your app's rule, not ours
+});
+s.symptomDays;    // { count: 9, of: 26, rate: 0.3462, per30Days: 10.4 }
+s.enoughData;     // true — at least 70 % of days filled in and 7 answered
+s.warnings;       // [{ code: "PARTIAL_ENTRIES", message: "2 filled-in days didn't answer every symptom" }]
+s.symptoms.pain;  // { answered, days, rate, mean, meanOnSymptomDays, max, counts: [17, 4, 3, 2] }
+s.medications;    // { triptan: { kind: "acute", days: 5, doses: 6 }, … }
+s.medicationLimit; // { days: 7, limit: 10, per: 30, scaled: 8.1, reached: false }
+s.streaks;        // { longestSymptomFree: { length: 6, from, to }, longestWithSymptoms, current }
+```
+
+| | |
+|---|---|
+| `summarize(log, { from, to, minCoverage?, minDays?, medicationLimit? })` | coverage, symptom days (count, rate, per 30 days), each symptom, medications, medication days by kind, measures (mean, median, min, max, first, last), streaks, warnings |
+| `monthly(log, { from, to, … })` | `summarize` for each calendar month, the edge months cut to the period — ready for a bar chart |
+| `rolling(log, { from, to, window?, minDays?, symptom? })` | a moving average per day for a line chart: the share of symptom days, or one symptom's mean score |
+| `trend(log, { month, against?, tolerance? })` | a month against the months before it: `"better"`, `"worse"`, `"same"` or `"unknown"` |
+| `triggers(log, { from, to, lag?, minDays? })` | per trigger: how often symptoms came with it and without it, and the difference |
+
+**Symptom days per 30 days** are scaled from the days that were answered, so
+a month with gaps is neither flattered nor punished — and `enoughData` says
+whether it's worth showing at all. A scale symptom counts from `countsFrom`
+(1 by default on a 0–3 scale; 2 on a COPD 0–4 scale, where 1 is "a little").
+
+**Streaks** are broken by unanswered days: a week with a gap in the middle is
+two shorter streaks, because nobody knows about the day in between.
+
+**Triggers** compare days with the trigger to days without it. `lag: 1`
+compares a trigger with the *next* day's symptoms — wine in the evening,
+headache the morning after. A trigger needs `minDays` (5) answered days on
+both sides before `enoughData` is true. This is a pattern in what was
+recorded, worth talking about with a doctor, not proof of a cause.
+
+**Trend** compares symptom days per 30 days with the `against` (3) months
+before. A change smaller than `tolerance` (2 days per 30) is `"same"`; with
+too little data on either side it's `"unknown"`, never a guess.
+
 ## Roadmap
 
 - [x] Days, time zones, diary definitions, entries, the log
-- [ ] Statistics: symptom days per month, severity, streaks, medication days,
-      trends, triggers — with "not enough data" when there isn't
+- [x] Statistics: symptom days, severity, streaks, medication days, measures,
+      monthly, rolling, trends, triggers — with "not enough data" when there isn't
 - [ ] A doctor report: a printable page in 35 languages
 - [ ] Export and import as FHIR (Observation, QuestionnaireResponse)
 - [ ] A demo diary, docs, 1.0

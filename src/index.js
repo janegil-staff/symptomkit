@@ -23,3 +23,4 @@ export {
 export { defineDiary } from "./diary.js";
 export { createLog, LOG_FORMAT, LOG_VERSION } from "./log.js";
 export { DiaryError } from "./errors.js";
+export { summarize, monthly, rolling, trend, triggers } from "./stats.js";
