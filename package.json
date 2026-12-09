@@ -1,0 +1,47 @@
+{
+  "name": "symptomkit",
+  "version": "0.1.0",
+  "description": "The hard parts of a symptom diary app: days that are right across time zones and clock changes, diary definitions for any condition, checked entries, and a log that knows a good day from a missing one.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Jan Egil Staff Øvretveit (Qup DA)",
+  "keywords": [
+    "symptom-diary",
+    "health",
+    "diary",
+    "patient-reported",
+    "headache",
+    "copd",
+    "endometriosis",
+    "time-zone",
+    "react-native",
+    "expo"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "types": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm test && npm run types"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

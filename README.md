@@ -1,0 +1,180 @@
+# symptomkit
+
+**The hard parts of a symptom diary app, done once.** Days that are right
+across time zones, clock changes and late nights; diary definitions for any
+condition; entries checked with every problem listed; and a log that knows a
+good day from a day nobody filled in.
+
+```bash
+npm install symptomkit
+```
+
+No dependencies · ESM · TypeScript types included · Node, browsers, Expo / React Native
+
+> **Status: 0.1 — building in the open.** Days, diary definitions, entries and
+> the log are done and tested. Coming next: statistics, a doctor report in 35
+> languages, and FHIR export. See the [roadmap](#roadmap).
+
+symptomkit **describes and summarises** what a patient records. It doesn't
+diagnose, advise or score licensed questionnaires.
+
+## Why
+
+Every symptom diary — headache, COPD, endometriosis, IBS, eczema — solves the
+same problems again:
+
+- **Which day is it?** A migraine noted at 01:30 belongs to the evening
+  before. On the night the clocks change, "add 24 hours" lands on the wrong
+  hour. A patient who flies to New York writes at 22:00 local time, which is
+  already tomorrow at home.
+- **Missing isn't zero.** A day nobody filled in is not a symptom-free day.
+  Counting gaps as good days makes every statistic look better than it was —
+  exactly the wrong way round for a doctor.
+- **Messy input.** Pain 9 on a 0–3 scale, a medicine that isn't in the list,
+  a trigger ticked twice. A form wants *every* problem at once, each next to
+  its field.
+
+## A diary in 20 lines
+
+```js
+// diary.js
+import { defineDiary, createLog } from "symptomkit";
+
+export const headache = defineDiary({
+  id: "headache",
+  dayStartsAt: "04:00", // before 04:00 still counts as the day before
+  symptoms: [
+    { id: "pain", type: "scale", scale: [0, 3] },
+    { id: "nausea", type: "yes-no" },
+  ],
+  medications: [{ id: "triptan", kind: "acute", maxDoses: 3 }],
+  triggers: ["sleep", "stress", "alcohol", "weather"],
+});
+
+const log = createLog(headache);
+const day = headache.dayFor(new Date(), { timeZone: "Europe/Oslo" });
+log.update(day, { symptoms: { pain: 2, nausea: true }, medications: { triptan: 1 } });
+
+log.coverage("2026-12-01", "2026-12-31");
+// → { days: 31, filled: 27, complete: 25, partial: 2, missing: ["2026-12-06", …] }
+
+localStorage.setItem("diary", JSON.stringify(log)); // load with createLog(headache, saved)
+```
+
+The same definition style fits other conditions:
+
+```js
+// copd.js — scales where 1 is "a little" and only 2+ counts, plus measurements
+defineDiary({
+  id: "copd",
+  symptoms: [{ id: "breathless", scale: [0, 4], countsFrom: 2 }, { id: "cough", scale: [0, 4], countsFrom: 2 }],
+  medications: [{ id: "salbutamol", kind: "rescue", maxDoses: 12 }],
+  measures: [
+    { id: "peak-flow", min: 50, max: 900, unit: "L/min" },
+    { id: "temperature", min: 34, max: 43, decimals: 1, unit: "°C" },
+  ],
+});
+```
+
+## Days
+
+Days are plain `"YYYY-MM-DD"` strings — they sort, they go into JSON and
+databases as they are, and the arithmetic on them is exact calendar maths, so
+a clock change can never shift a day.
+
+```js
+import { dayOf, addDays, eachDay, monthRange, weekdayOf } from "symptomkit";
+
+dayOf("2026-12-10T00:30:00Z", { timeZone: "Europe/Oslo", dayStartsAt: "04:00" }); // "2026-12-09"
+dayOf(Date.now(), { offsetMinutes: 60 }); // a fixed offset, if there's no time-zone data
+
+addDays("2024-02-28", 1); // "2024-02-29"
+eachDay("2026-12-30", "2027-01-02"); // ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]
+monthRange("2026-02"); // { first: "2026-02-01", last: "2026-02-28", days: 28 }
+weekdayOf("2026-12-09"); // 3 (Wednesday; Monday is 1)
+```
+
+**Which clock?** Use the clock where the entry was written — `timeZone` from
+the device (`Intl.DateTimeFormat().resolvedOptions().timeZone`, or
+`getCalendars()[0].timeZone` in Expo). Engines without time-zone data (some
+older Hermes builds) can pass `offsetMinutes: -new Date().getTimezoneOffset()`
+instead. Moments given as strings must include their zone (`…Z` or `…+01:00`);
+anything else means different things on different machines, so it's refused.
+
+| | |
+|---|---|
+| `dayOf(instant, { timeZone \| offsetMinutes, dayStartsAt })` | the diary day for a moment |
+| `today({ timeZone \| offsetMinutes, dayStartsAt, now? })` | today's diary day |
+| `localTime(instant, zone)` | `{ day, minutes }` — the local date and minutes after midnight |
+| `isDay`, `isMonth`, `isTimeZone`, `isLeapYear` | checks |
+| `addDays`, `daysBetween`, `compareDays`, `eachDay`, `weekdayOf` | day arithmetic |
+| `monthOf`, `monthRange`, `addMonths` | months as `"YYYY-MM"` |
+| `daySerial`, `dayFromSerial` | days ⇄ whole numbers (handy for arrays and charts) |
+
+## Diaries and entries
+
+```js
+const problems = headache.check({ day: "2026-12-09", symptoms: { pain: 9 }, triggers: ["moon"] });
+// [{ path: "symptoms.pain", code: "OUT_OF_RANGE", message: "pain is scored 0–3, got 9" },
+//  { path: "triggers[0]", code: "UNKNOWN_TRIGGER", message: "this diary has no trigger \"moon\"" }]
+```
+
+Codes are stable, so your UI can translate them; messages are for developers.
+
+| | |
+|---|---|
+| `defineDiary(config)` | `id`, `version`, `dayStartsAt`, `symptoms`, `medications`, `triggers`, `measures`, `maxNoteLength` — every problem in the definition is listed in one `DiaryError` |
+| `diary.check(entry)` | a list of problems (empty = fine) |
+| `diary.entry(input)` | a tidy copy, or a `DiaryError` with `problems` |
+| `diary.isSymptomDay(entry)` | `true`, `false`, or `null` when no symptom was answered |
+| `diary.completeness(entry)` | `"complete"`, `"partial"` or `"empty"` |
+| `diary.dayFor(instant, zone)` | `dayOf` with the diary's `dayStartsAt` |
+
+**Symptoms** are `scale` (`scale: [min, max]`, optional `countsFrom` — the
+lowest score that makes it a symptom day), `yes-no`, or `count` (attacks,
+episodes; `max`). **Medications** have a `kind` (`acute`, `preventive`,
+`rescue`, `other`) and a `maxDoses` per day. **Measures** are numbers in a
+range with a number of `decimals` (peak flow, SpO₂, temperature, sleep hours).
+
+An **entry** is one day:
+
+```js
+{
+  day: "2026-12-09",
+  symptoms: { pain: 2, nausea: true },  // a symptom left out = not answered
+  medications: { triptan: 1 },          // doses taken
+  triggers: ["sleep", "weather"],
+  measures: { "peak-flow": 310 },
+  note: "Started after lunch",
+}
+```
+
+## The log
+
+| | |
+|---|---|
+| `createLog(diary, saved?)` | a log, empty or from `JSON.parse(JSON.stringify(log))` or a list of entries |
+| `log.set(entry)` | write a day (replaces it) |
+| `log.update(day, changes)` | add to a day bit by bit; `null` clears a value |
+| `log.get(day)`, `log.has(day)`, `log.remove(day)` | |
+| `log.entries(from?, to?)` | entries in day order |
+| `log.days(from, to)` | every day, with its entry or `null` for a gap |
+| `log.coverage(from, to)` | `{ days, filled, complete, partial, missing }` |
+| `log.first`, `log.last`, `log.size` | |
+
+Loading refuses a log from another diary, or from a *newer* version of this
+one (an older log loads fine). Entries you get out are copies, so changing
+them can't change the log behind your back.
+
+## Roadmap
+
+- [x] Days, time zones, diary definitions, entries, the log
+- [ ] Statistics: symptom days per month, severity, streaks, medication days,
+      trends, triggers — with "not enough data" when there isn't
+- [ ] A doctor report: a printable page in 35 languages
+- [ ] Export and import as FHIR (Observation, QuestionnaireResponse)
+- [ ] A demo diary, docs, 1.0
+
+## License
+
+MIT © Jan Egil Staff Øvretveit (Qup DA)
