@@ -26,3 +26,4 @@ export { DiaryError } from "./errors.js";
 export { summarize, monthly, rolling, trend, triggers, fisherExact } from "./stats.js";
 export { buildReport, renderReport, reportStrings, REPORT_FORMAT, REPORT_VERSION } from "./report.js";
 export { STRINGS, REPORT_LOCALES, matchLocale } from "./i18n.js";
+export { toFhir, fromFhir, toQuestionnaire, uuidV5 } from "./fhir.js";

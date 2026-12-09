@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 — unreleased
+
+- `toFhir`: the diary as an HL7 FHIR R4 Bundle — a Questionnaire from the
+  definition, a QuestionnaireResponse per day (`completed` or
+  `in-progress`), and Observations with UCUM units for the items you give a
+  code. Ids are stable name-based UUIDs (`uuidV5`).
+- `fromFhir`: reads QuestionnaireResponses back into checked entries;
+  responses with problems are refused whole and reported.
+- `toQuestionnaire` on its own.
+- Every exported resource is checked against HL7's official FHIR R4 JSON
+  schema in the tests.
+
 ## 0.3.0 — unreleased
 
 - `buildReport` and `renderReport`: a self-contained, printable doctor

@@ -11,9 +11,10 @@ npm install symptomkit
 
 No dependencies · ESM · TypeScript types included · Node, browsers, Expo / React Native
 
-> **Status: 0.3 — building in the open.** Days, diary definitions, entries,
-> the log, statistics and a doctor report in 35 languages are done and tested.
-> Coming next: FHIR export. See the [roadmap](#roadmap).
+> **Status: 0.4 — building in the open.** Days, diary definitions, entries,
+> the log, statistics, a doctor report in 35 languages and FHIR export and
+> import are done and tested. Coming next: a demo and 1.0. See the
+> [roadmap](#roadmap).
 
 symptomkit **describes and summarises** what a patient records. It doesn't
 diagnose, advise or score licensed questionnaires.
@@ -268,13 +269,65 @@ with its `pValue`, for apps that want to show more.
 **Safe with anything a patient types.** Notes, labels and names are escaped:
 a note containing `<script>` is printed as text.
 
+## FHIR
+
+HL7 FHIR R4 is the format health-record systems exchange data in. `toFhir`
+turns a diary into a Bundle; `fromFhir` reads it back.
+
+```js
+// export-fhir.js
+import { toFhir, fromFhir } from "symptomkit";
+
+const bundle = toFhir(log, {
+  subject: { reference: "Patient/123" },
+  baseUrl: "https://example.no/fhir", // where your questionnaires' URLs live
+  codes: {
+    "peak-flow": { system: "http://loinc.org", code: "19935-6", display: "Peak expiratory flow", unit: "L/min" },
+    spo2: { system: "http://loinc.org", code: "59408-5", display: "Oxygen saturation by pulse oximetry", unit: "%" },
+  },
+});
+
+const { entries, problems, skipped } = fromFhir(copd, bundle, { baseUrl: "https://example.no/fhir" });
+```
+
+| Resource | What it holds |
+|---|---|
+| `Questionnaire` | the diary definition: symptoms with their ranges, medicines, triggers as codes, measures with units, the note |
+| `QuestionnaireResponse` | one per filled-in day — `completed` when every symptom was answered, otherwise `in-progress` |
+| `Observation` | optional: one per value for each item you give a code (LOINC, SNOMED CT…), with UCUM units, linked to its response |
+
+Resource ids are name-based UUIDs (version 5) made from the diary and the
+day, so the same diary exported twice gives the same ids, and a system
+receiving it can update instead of duplicating.
+
+`fromFhir` checks every response against the diary. A response with a value
+out of range, an item the diary doesn't have, or from a newer version of the
+questionnaire is refused whole and listed in `problems`, never half-imported.
+Responses for other questionnaires, or marked `entered-in-error`, are
+`skipped`.
+
+**How it's tested:** every exported resource is validated against HL7's
+official FHIR R4 JSON schema, and a diary makes the round trip — export,
+JSON, import — without losing anything. The schema can't check everything
+(it lets `valueInteger: 37.5` through), so the tests also walk the export to
+check that integers are whole numbers. For production use with a specific
+FHIR profile (for example a national one), run your bundles through the
+official HL7 validator as well.
+
+| | |
+|---|---|
+| `toFhir(log, { from?, to?, subject?, baseUrl?, labels?, codes?, includeQuestionnaire?, now? })` | a `Bundle` of type `collection` |
+| `toQuestionnaire(diary, { baseUrl?, labels? })` | just the `Questionnaire` |
+| `fromFhir(diary, bundleOrResources, { baseUrl? })` | `{ entries, problems, skipped }` |
+| `uuidV5(name, namespace?)` | the name-based UUIDs used for ids |
+
 ## Roadmap
 
 - [x] Days, time zones, diary definitions, entries, the log
 - [x] Statistics: symptom days, severity, streaks, medication days, measures,
       monthly, rolling, trends, triggers — with "not enough data" when there isn't
 - [x] A doctor report: a printable page in 35 languages
-- [ ] Export and import as FHIR (Observation, QuestionnaireResponse)
+- [x] Export and import as FHIR R4 (Questionnaire, QuestionnaireResponse, Observation)
 - [ ] A demo diary, docs, 1.0
 
 ## License
