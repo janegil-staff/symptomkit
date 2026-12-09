@@ -23,4 +23,6 @@ export {
 export { defineDiary } from "./diary.js";
 export { createLog, LOG_FORMAT, LOG_VERSION } from "./log.js";
 export { DiaryError } from "./errors.js";
-export { summarize, monthly, rolling, trend, triggers } from "./stats.js";
+export { summarize, monthly, rolling, trend, triggers, fisherExact } from "./stats.js";
+export { buildReport, renderReport, reportStrings, REPORT_FORMAT, REPORT_VERSION } from "./report.js";
+export { STRINGS, REPORT_LOCALES, matchLocale } from "./i18n.js";

@@ -322,7 +322,10 @@ export function defineDiary(config) {
      * @param {import("./day.js").ZoneOptions} zone
      */
     dayFor: (instant, zone) => dayOf(instant, { ...zone, dayStartsAt }),
-    /** The definition as plain data, e.g. to store next to the entries. */
+    /**
+     * The definition as plain data, e.g. to store next to the entries.
+     * @returns {{ id: string, version: number, dayStartsAt: string, symptoms: Symptom[], medications: Medication[], triggers: Trigger[], measures: Measure[], maxNoteLength: number }}
+     */
     toJSON: () => JSON.parse(JSON.stringify(definition)),
   });
 }

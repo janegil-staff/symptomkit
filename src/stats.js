@@ -266,8 +266,13 @@ function streaksOf(dayList, states) {
   }
   close(states.length);
   const last = states.length - 1;
-  const current = last >= 0 && states[last] !== null ? { symptoms: states[last], length: states.length - run.start, from: dayList[run.start], to: dayList[last] } : null;
-  return { longestSymptomFree: longestFree, longestWithSymptoms: longestSymptom, current };
+  const current = last >= 0 && states[last] !== null ? { symptoms: /** @type {boolean} */ (states[last]), length: states.length - run.start, from: dayList[run.start], to: dayList[last] } : null;
+  /** @typedef {{ length: number, from: string, to: string } | null} Streak */
+  return {
+    longestSymptomFree: /** @type {Streak} */ (longestFree),
+    longestWithSymptoms: /** @type {Streak} */ (longestSymptom),
+    current,
+  };
 }
 
 /**
@@ -366,13 +371,50 @@ export function trend(log, options) {
 /** @param {string} first @param {string} last */
 const rangeOfMonths = (first, last) => ({ from: monthRange(first).first, to: monthRange(last).last });
 
+/** ln(n!) for n = 0…, grown as needed. */
+const logFactorials = [0];
+/** @param {number} n */
+function logFactorial(n) {
+  for (let i = logFactorials.length; i <= n; i++) logFactorials.push(logFactorials[i - 1] + Math.log(i));
+  return logFactorials[n];
+}
+
+/**
+ * Fisher's exact test, two-sided, for a 2×2 table:
+ *               symptoms  none
+ *   with          a        b
+ *   without       c        d
+ * The chance of a difference at least this large if the trigger made no
+ * difference at all.
+ * @param {number} a @param {number} b @param {number} c @param {number} d
+ */
+export function fisherExact(a, b, c, d) {
+  const row1 = a + b;
+  const col1 = a + c;
+  const total = a + b + c + d;
+  if (row1 === 0 || c + d === 0 || col1 === 0 || b + d === 0) return 1;
+  const base = logFactorial(row1) + logFactorial(c + d) + logFactorial(col1) + logFactorial(b + d) - logFactorial(total);
+  /** @param {number} x */
+  const logP = (x) => base - logFactorial(x) - logFactorial(row1 - x) - logFactorial(col1 - x) - logFactorial(total - row1 - col1 + x);
+  const observed = logP(a);
+  let p = 0;
+  for (let x = Math.max(0, col1 - (c + d)); x <= Math.min(row1, col1); x++) {
+    const lp = logP(x);
+    if (lp <= observed + 1e-9) p += Math.exp(lp);
+  }
+  return Math.min(1, p);
+}
+
 /**
  * How often each trigger shows up with symptoms, compared with days without
  * it. With lag 1, a trigger is compared with the next day's symptoms
  * (alcohol in the evening, headache the day after).
  *
  * This is a pattern in what was recorded, not a cause. Each trigger says
- * whether it has enough days on both sides to say anything at all.
+ * whether it has enough days on both sides to say anything at all, and
+ * pValue (Fisher's exact test) says how easily the difference could be
+ * chance: below 0.05, chance alone is unlikely. With many triggers, one
+ * will now and then pass by luck — treat it as something to look at.
  * @param {Log} log
  * @param {{ from: string, to: string, lag?: 0 | 1, minDays?: number }} options
  *   minDays: answered days needed both with and without the trigger (default 5)
@@ -416,6 +458,8 @@ export function triggers(log, options) {
       rateWithout,
       /** how much more often symptoms followed the trigger, in percentage points */
       difference: rateWith !== null && rateWithout !== null ? round(rateWith - rateWithout) : null,
+      /** Fisher's exact test: how likely a difference this big is by chance alone */
+      pValue: round(fisherExact(withTSymptoms, withT - withTSymptoms, withoutSymptoms, without - withoutSymptoms)),
       enoughData,
     };
   });

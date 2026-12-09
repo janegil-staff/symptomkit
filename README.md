@@ -11,9 +11,9 @@ npm install symptomkit
 
 No dependencies · ESM · TypeScript types included · Node, browsers, Expo / React Native
 
-> **Status: 0.2 — building in the open.** Days, diary definitions, entries,
-> the log and statistics are done and tested. Coming next: a doctor report in
-> 35 languages, and FHIR export. See the [roadmap](#roadmap).
+> **Status: 0.3 — building in the open.** Days, diary definitions, entries,
+> the log, statistics and a doctor report in 35 languages are done and tested.
+> Coming next: FHIR export. See the [roadmap](#roadmap).
 
 symptomkit **describes and summarises** what a patient records. It doesn't
 diagnose, advise or score licensed questionnaires.
@@ -195,7 +195,8 @@ s.streaks;        // { longestSymptomFree: { length: 6, from, to }, longestWithS
 | `monthly(log, { from, to, … })` | `summarize` for each calendar month, the edge months cut to the period — ready for a bar chart |
 | `rolling(log, { from, to, window?, minDays?, symptom? })` | a moving average per day for a line chart: the share of symptom days, or one symptom's mean score |
 | `trend(log, { month, against?, tolerance? })` | a month against the months before it: `"better"`, `"worse"`, `"same"` or `"unknown"` |
-| `triggers(log, { from, to, lag?, minDays? })` | per trigger: how often symptoms came with it and without it, and the difference |
+| `triggers(log, { from, to, lag?, minDays? })` | per trigger: how often symptoms came with it and without it, the difference, and a `pValue` |
+| `fisherExact(a, b, c, d)` | Fisher's exact test (two-sided) for a 2×2 table |
 
 **Symptom days per 30 days** are scaled from the days that were answered, so
 a month with gaps is neither flattered nor punished — and `enoughData` says
@@ -215,12 +216,64 @@ recorded, worth talking about with a doctor, not proof of a cause.
 before. A change smaller than `tolerance` (2 days per 30) is `"same"`; with
 too little data on either side it's `"unknown"`, never a guess.
 
+## The doctor report
+
+One self-contained HTML page — no scripts, nothing loaded from elsewhere —
+to show in the app, print, or save as a PDF with the browser's print dialog.
+
+```js
+// share-report.js
+import { buildReport, renderReport } from "symptomkit";
+
+const report = buildReport(log, { from: "2026-09-01", to: "2026-11-30" }); // plain data
+const html = renderReport(report, {
+  locale: "nb",
+  patient: "Kari Nordmann",
+  labels: { pain: "Hodepine", nausea: "Kvalme", triptan: "Sumatriptan", sleep: "Dårlig søvn" },
+});
+```
+
+It has the key figures, a calendar coloured by severity with the gaps
+hatched, symptom days per month as a chart and a table, symptoms,
+medicines that were taken, measurements, trigger patterns, the patient's
+notes, and a line saying it isn't a diagnosis. When too few days were filled
+in, it says so at the top.
+
+| | |
+|---|---|
+| `buildReport(log, { from, to, calendarSymptom?, triggerLag?, triggerMaxP? })` | the content as plain JSON-safe data — up to 24 months |
+| `renderReport(report, { locale?, labels?, strings?, title?, patient?, created? })` | the HTML page |
+| `reportStrings(locale, overrides?)`, `matchLocale(locale)`, `REPORT_LOCALES` | the report's own words |
+
+**35 languages:** ar, bg, bs, ca, cs, da, de, el, en, es, et, fi, fr, he, hr,
+hu, is, it, ja, lt, lv, mk, nb, nl, pl, pt, pt-BR, ro, ru, sk, sl, sr
+(Cyrillic), sv, tr, uk. Arabic and Hebrew are laid out right to left. Dates
+and numbers come from the browser's `Intl`, so `7,4` and `1. sep. 2026` in
+Norwegian, `2026年9月` in Japanese. `"no"` and `"nn"` use Norwegian Bokmål;
+other regions fall back to their language, anything unknown to English.
+Symptom, medicine and trigger names are yours, through `labels`. Every word
+of the report itself can be replaced through `strings`.
+
+> The translations were written carefully, but not by native medical
+> translators. Have them checked before patients see them.
+
+**Only trustworthy trigger patterns.** A trigger is shown only when it has
+enough days on both sides, came with *more* symptoms, and Fisher's exact
+test says the difference is unlikely to be chance (`pValue` below
+`triggerMaxP`, 0.05). In testing, a trigger that had no real effect showed
+45 % against 21 % on 11 days — a difference that looks convincing and is
+chance (p = 0.13). It's left out. `triggers()` still returns every trigger
+with its `pValue`, for apps that want to show more.
+
+**Safe with anything a patient types.** Notes, labels and names are escaped:
+a note containing `<script>` is printed as text.
+
 ## Roadmap
 
 - [x] Days, time zones, diary definitions, entries, the log
 - [x] Statistics: symptom days, severity, streaks, medication days, measures,
       monthly, rolling, trends, triggers — with "not enough data" when there isn't
-- [ ] A doctor report: a printable page in 35 languages
+- [x] A doctor report: a printable page in 35 languages
 - [ ] Export and import as FHIR (Observation, QuestionnaireResponse)
 - [ ] A demo diary, docs, 1.0
 

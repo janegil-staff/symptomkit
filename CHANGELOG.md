@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 — unreleased
+
+- `buildReport` and `renderReport`: a self-contained, printable doctor
+  report — key figures, a severity calendar with gaps hatched, a monthly
+  chart and table, symptoms, medicines, measurements, trigger patterns and
+  notes — in 35 languages, right to left for Arabic and Hebrew, with dates
+  and numbers formatted by `Intl`. Labels and every word can be overridden.
+  Everything the patient typed is escaped.
+- `triggers()` gives each trigger a `pValue` from Fisher's exact test
+  (`fisherExact`, also exported). The report shows only triggers with
+  enough data, more symptoms, and p below `triggerMaxP` (0.05).
+
 ## 0.2.0 — unreleased
 
 - `summarize`: coverage, symptom days (count, rate, per 30 days from answered
