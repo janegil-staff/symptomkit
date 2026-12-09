@@ -43,6 +43,9 @@ const MED_KINDS = ["acute", "preventive", "rescue", "other"];
  * @property {Array<Partial<Measure> & { id: string, min: number, max: number }>} [measures]
  * @property {number} [maxNoteLength] default 2000 characters
  *
+ * @typedef {{ id: string, version: number, dayStartsAt: string, symptoms: Symptom[], medications: Medication[], triggers: Trigger[], measures: Measure[], maxNoteLength: number }} DiaryDefinition
+ *   the definition as plain data (diary.toJSON())
+ *
  * @typedef {object} Entry one day in the diary
  * @property {string} day "YYYY-MM-DD"
  * @property {Record<string, number | boolean>} [symptoms] a missing symptom = not answered (not "none")
@@ -324,7 +327,7 @@ export function defineDiary(config) {
     dayFor: (instant, zone) => dayOf(instant, { ...zone, dayStartsAt }),
     /**
      * The definition as plain data, e.g. to store next to the entries.
-     * @returns {{ id: string, version: number, dayStartsAt: string, symptoms: Symptom[], medications: Medication[], triggers: Trigger[], measures: Measure[], maxNoteLength: number }}
+     * @returns {import("./diary.js").DiaryDefinition}
      */
     toJSON: () => JSON.parse(JSON.stringify(definition)),
   });

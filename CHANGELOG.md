@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0 — 2026-12-09
+
+The API is stable: from here, breaking changes only in a new major version.
+
+- Guides: getting started, days and time zones, honest statistics, the
+  doctor report, FHIR, and using symptomkit in Expo, a Node API and Next.js.
+- A documentation site built from them (`npm run site`), with the live demo,
+  published on GitHub Pages. The build fails on links to missing files.
+- CI on Linux, macOS and Windows, plus a browser check of the site and the
+  demo. A release workflow publishes to npm with provenance on a version tag.
+- Fix: the published type files referred to `Symptom`, `Medication`,
+  `Trigger` and `Measure` without importing them, so TypeScript projects got
+  errors. `npm run types` now also compiles the finished type files.
+
 ## 0.5.0 — unreleased
 
 - A browser demo (`npm run demo`): headache, COPD and endometriosis diaries,

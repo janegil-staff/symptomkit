@@ -11,17 +11,18 @@ npm install symptomkit
 
 No dependencies · ESM · TypeScript types included · Node, browsers, Expo / React Native
 
-> **Status: 0.5 — building in the open.** Days, diary definitions, entries,
-> the log, statistics, a doctor report in 35 languages, FHIR export and import,
-> and a [demo](#try-the-demo) are done and tested. Coming next: docs and 1.0.
-> See the [roadmap](#roadmap).
+**[Live demo](https://janegil-staff.github.io/symptomkit/examples/demo/)** ·
+**Guides:** [Getting started](docs/getting-started.md) ·
+[Days and time zones](docs/days.md) · [Honest statistics](docs/statistics.md) ·
+[The doctor report](docs/report.md) · [FHIR](docs/fhir.md) ·
+[In your apps](docs/apps.md)
 
 symptomkit **describes and summarises** what a patient records. It doesn't
 diagnose, advise or score licensed questionnaires.
 
 ## Try the demo
 
-From a copy of this repository:
+**[Open it in your browser](https://janegil-staff.github.io/symptomkit/examples/demo/)** — or from a copy of this repository:
 
 ```bash
 npm install
@@ -337,7 +338,7 @@ JSON, import — without losing anything. The schema can't check everything
 (it lets `valueInteger: 37.5` through), so the tests also walk the export to
 check that integers are whole numbers. For production use with a specific
 FHIR profile (for example a national one), run your bundles through the
-official HL7 validator as well.
+[official HL7 FHIR validator](https://hl7.org/fhir/R4/validation.html) as well.
 
 | | |
 |---|---|
@@ -346,15 +347,14 @@ official HL7 validator as well.
 | `fromFhir(diary, bundleOrResources, { baseUrl? })` | `{ entries, problems, skipped }` |
 | `uuidV5(name, namespace?)` | the name-based UUIDs used for ids |
 
-## Roadmap
+## What's included
 
-- [x] Days, time zones, diary definitions, entries, the log
-- [x] Statistics: symptom days, severity, streaks, medication days, measures,
-      monthly, rolling, trends, triggers — with "not enough data" when there isn't
-- [x] A doctor report: a printable page in 35 languages
-- [x] Export and import as FHIR R4 (Questionnaire, QuestionnaireResponse, Observation)
-- [x] A demo: three diaries, entries, calendar, statistics, report, FHIR
-- [ ] Docs, CI, 1.0
+- Days, time zones, diary definitions, entries and the log
+- Statistics: symptom days, severity, streaks, medication days, measures,
+  monthly, rolling, trends and triggers — with "not enough data" when there isn't
+- A doctor report: a printable page in 35 languages
+- Export and import as FHIR R4 (Questionnaire, QuestionnaireResponse, Observation)
+- A live demo with three diaries, and guides
 
 ## License
 
