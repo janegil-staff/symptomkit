@@ -1,0 +1,220 @@
+<!doctype html>
+<!-- examples/demo/index.html -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>symptomkit demo — a symptom diary in the browser</title>
+  <script type="importmap">
+    { "imports": { "symptomkit": "../../src/index.js" } }
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #fff; --line: #e1e6ec; --text: #1d2733; --dim: #637083;
+      --accent: #2563eb; --accent-soft: #e8efff; --good: #1f9d63; --none: #cfeedd; --bad: #c62828; --warn-bg: #fff4e0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header.top { background: #fff; border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+    .top .wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
+    .brand { font-weight: 700; font-size: 18px; }
+    .brand span { color: var(--dim); font-weight: 400; font-size: 14px; margin-left: 6px; }
+    .tabs { display: flex; gap: 6px; }
+    .tabs button { border: 1px solid var(--line); background: #fff; padding: 6px 12px; border-radius: 99px; cursor: pointer; font: inherit; }
+    .tabs button[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
+    .spacer { flex: 1; }
+    .tz { color: var(--dim); font-size: 13px; }
+    main.wrap { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; padding-top: 20px; padding-bottom: 40px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+    .card + .card { margin-top: 16px; }
+    h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+    h2 small { color: var(--dim); font-weight: 400; font-size: 13px; }
+    button { font: inherit; }
+    .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+    .btn:hover { background: #f7f9fb; }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.primary:hover { background: #1d4fd0; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    /* entry form */
+    .field { margin: 12px 0; }
+    .field > label, .field > .label { display: block; font-weight: 600; font-size: 13.5px; margin-bottom: 5px; }
+    .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+    .seg button { min-width: 34px; border: 1px solid var(--line); background: #fff; border-radius: 7px; padding: 5px 8px; cursor: pointer; font-size: 13px; }
+    .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .seg button.clear { color: var(--dim); border-style: dashed; }
+    .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+    .stepper button { border: 0; background: #f4f6f9; width: 30px; height: 30px; cursor: pointer; }
+    .stepper span { min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
+    .meds { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; font-size: 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 11px; cursor: pointer; font-size: 13px; }
+    .chips button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    input[type=number], input[type=date], textarea, select { font: inherit; border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; background: #fff; }
+    input[type=number] { width: 100px; }
+    textarea { width: 100%; min-height: 60px; resize: vertical; }
+    .unit { color: var(--dim); font-size: 13px; margin-left: 6px; }
+    .err { color: var(--bad); font-size: 12.5px; margin-top: 3px; }
+    .field.invalid input, .field.invalid textarea { border-color: var(--bad); }
+    .status { font-size: 13px; color: var(--dim); min-height: 20px; }
+    .status.ok { color: var(--good); } .status.bad { color: var(--bad); }
+    .daynav { display: flex; align-items: center; gap: 6px; }
+    .daynav .btn { padding: 4px 9px; }
+    /* calendar */
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal .wd { font-size: 11px; color: var(--dim); text-align: center; }
+    .cal button { aspect-ratio: 1.25; border: 0; border-radius: 6px; font-size: 12.5px; cursor: pointer; background: transparent; color: var(--text); position: relative; }
+    .cal button.missing { background: repeating-linear-gradient(135deg, #fff 0 3px, #e8ebef 3px 5px); color: var(--dim); }
+    .cal button.none { background: var(--none); }
+    .cal button.symptom { color: #fff; font-weight: 600; }
+    .cal button.unknown { background: #eef0f3; color: var(--dim); }
+    .cal button.future { color: #c3cad3; cursor: default; }
+    .cal button.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .cal button.today::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+    /* stats */
+    .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .figures div { background: #f6f8fb; border-radius: 8px; padding: 10px 12px; }
+    .figures .k { display: block; font-size: 12px; color: var(--dim); }
+    .figures .v { display: block; font-size: 24px; font-weight: 700; }
+    .figures .s { font-size: 12px; color: var(--dim); }
+    .warn { background: var(--warn-bg); border: 1px solid #f0c060; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 12px; }
+    .chart { width: 100%; height: auto; display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { text-align: left; font-weight: 600; color: var(--dim); font-size: 12px; border-bottom: 1px solid var(--line); padding: 5px 6px; }
+    td { padding: 5px 6px; border-bottom: 1px solid #f0f2f5; font-variant-numeric: tabular-nums; }
+    .bar { display: inline-block; height: 8px; border-radius: 4px; background: #d9534f; vertical-align: middle; margin-right: 6px; }
+    .bar.base { background: #b8c2ce; }
+    .pill { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; }
+    .pill.yes { background: #fde8e8; color: var(--bad); } .pill.no { background: #eef0f3; color: var(--dim); }
+    .trend { font-weight: 600; } .trend.better { color: var(--good); } .trend.worse { color: var(--bad); } .trend.same, .trend.unknown { color: var(--dim); }
+    .note { font-size: 12.5px; color: var(--dim); margin: 8px 0 0; }
+    .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .two .card + .card { margin-top: 0; }
+    #triggers td + td, #meds td:nth-child(n+3) { white-space: nowrap; }
+    dialog { border: 0; border-radius: 12px; padding: 0; width: min(920px, 96vw); height: 90vh; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+    dialog::backdrop { background: rgba(20, 28, 38, .45); }
+    .dlg-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    dialog iframe { width: 100%; height: calc(90vh - 54px); border: 0; background: #f4f5f7; }
+    footer.wrap { color: var(--dim); font-size: 12.5px; padding-bottom: 30px; }
+    .card { min-width: 0; }
+    .scroll { overflow-x: auto; }
+    @media (max-width: 900px) {
+      main.wrap { grid-template-columns: minmax(0, 1fr); }
+      main.wrap > div { min-width: 0; }
+      .figures { grid-template-columns: repeat(2, 1fr); }
+      .two { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">symptomkit <span>demo — everything runs in your browser</span></div>
+      <div class="tabs" id="tabs" role="group" aria-label="Diary"></div>
+      <div class="spacer"></div>
+      <div class="tz" id="tz"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div>
+      <section class="card" id="entry-card">
+        <h2>Diary entry</h2>
+        <div class="daynav">
+          <button class="btn" id="prev-day" aria-label="Previous day">◀</button>
+          <input type="date" id="day" />
+          <button class="btn" id="next-day" aria-label="Next day">▶</button>
+          <button class="btn" id="to-today">Today</button>
+        </div>
+        <form id="entry" novalidate></form>
+        <div class="row">
+          <button class="btn primary" id="save">Save day</button>
+          <button class="btn" id="delete">Delete day</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+      </section>
+
+      <section class="card">
+        <div class="cal-head">
+          <button class="btn" id="cal-prev" aria-label="Previous month">◀</button>
+          <strong id="cal-title"></strong>
+          <button class="btn" id="cal-next" aria-label="Next month">▶</button>
+        </div>
+        <div class="cal" id="cal"></div>
+      </section>
+
+      <section class="card">
+        <h2>Data</h2>
+        <div class="row">
+          <button class="btn" id="sample">Fill with 4 months of sample data</button>
+          <button class="btn" id="clear">Clear diary</button>
+        </div>
+        <div class="row" style="margin-top: 8px">
+          <button class="btn" id="export-fhir">Export FHIR</button>
+          <button class="btn" id="import-fhir">Import FHIR…</button>
+          <input type="file" id="fhir-file" accept=".json,application/json,application/fhir+json" hidden />
+        </div>
+        <p class="note" id="data-note"></p>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>Summary <small id="period-label"></small>
+          <span class="spacer"></span>
+          <select id="period" aria-label="Period">
+            <option value="30">Last 30 days</option>
+            <option value="90" selected>Last 90 days</option>
+          </select>
+        </h2>
+        <div id="warn"></div>
+        <div class="figures" id="figures"></div>
+      </section>
+
+      <section class="card">
+        <h2>Symptom days, 7-day average</h2>
+        <svg class="chart" id="chart" viewBox="0 0 700 170" role="img" aria-label="Share of days with symptoms, 7-day average"></svg>
+        <p class="note" id="trend"></p>
+      </section>
+
+      <div class="two">
+        <section class="card">
+          <h2>Possible triggers <small>same day</small></h2>
+          <div class="scroll"><table id="triggers"></table></div>
+          <p class="note">Share of days with symptoms with and without each trigger. <b>Pattern</b> = enough days and p &lt; 0.05 (Fisher's exact test). A pattern isn't proof of a cause.</p>
+        </section>
+        <section class="card">
+          <h2>Medication</h2>
+          <div class="scroll"><table id="meds"></table></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Doctor report</h2>
+        <div class="row">
+          <select id="locale" aria-label="Report language"></select>
+          <button class="btn primary" id="open-report">Open report</button>
+        </div>
+        <p class="note">One self-contained page in any of 35 languages, ready to print or save as PDF. Symptom and medicine names come from the app, so in this demo they stay in English.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    symptomkit describes and summarises what was recorded. It doesn't diagnose. Your diary is saved only in this browser (localStorage).
+  </footer>
+
+  <dialog id="report-dialog">
+    <div class="dlg-bar">
+      <strong>Doctor report</strong>
+      <span class="spacer"></span>
+      <button class="btn" id="print-report">Print / save as PDF</button>
+      <button class="btn" id="close-report">Close</button>
+    </div>
+    <iframe id="report-frame" title="Doctor report"></iframe>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

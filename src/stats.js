@@ -342,16 +342,23 @@ export function rolling(log, options) {
  * worse or about the same? Uses symptom days per 30 days so months of
  * different lengths and coverage compare fairly.
  * @param {Log} log
- * @param {{ month: string, against?: number, tolerance?: number } & Omit<SummaryOptions, "from" | "to">} options
+ * @param {{ month: string, to?: string, against?: number, tolerance?: number } & Omit<SummaryOptions, "from" | "to">} options
  *   against: how many months before to compare with (default 3);
- *   tolerance: a change smaller than this many symptom days per 30 days counts as "same" (default 2)
+ *   tolerance: a change smaller than this many symptom days per 30 days counts as "same" (default 2);
+ *   to: stop counting on this day — for the month you're in, pass today, so the
+ *   days still to come aren't counted as not filled in
  */
 export function trend(log, options) {
   if (!isMonth(options.month)) throw new DiaryError(`month must be "YYYY-MM", got ${JSON.stringify(options.month)}`);
   const against = options.against ?? 3;
   const tolerance = options.tolerance ?? 2;
   if (!Number.isInteger(against) || against < 1 || against > 24) throw new DiaryError("against must be 1–24 months");
-  const current = summarize(log, { ...options, ...rangeOfMonths(options.month, options.month) });
+  const whole = rangeOfMonths(options.month, options.month);
+  if (options.to !== undefined && (!isDay(options.to) || compareDays(options.to, whole.from) < 0)) {
+    throw new DiaryError(`to must be a day in or after ${options.month}, got ${JSON.stringify(options.to)}`);
+  }
+  const end = options.to !== undefined && compareDays(options.to, whole.to) < 0 ? options.to : whole.to;
+  const current = summarize(log, { ...options, from: whole.from, to: end });
   const baseline = summarize(log, { ...options, ...rangeOfMonths(addMonths(options.month, -against), addMonths(options.month, -1)) });
   const a = current.symptomDays.per30Days;
   const b = baseline.symptomDays.per30Days;

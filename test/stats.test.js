@@ -180,6 +180,12 @@ test("trend: this month against the months before", () => {
   assert.equal(trend(big, { month: "2026-11", tolerance: 6 }).direction, "same");
   assert.equal(trend(big, { month: "2026-08" }).direction, "unknown"); // nothing before August
   assert.equal(trend(big, { month: "2026-12" }).direction, "unknown"); // nothing in December
+  // Part-way through a month: count only up to today.
+  for (const day of eachDay("2026-12-01", "2026-12-09")) big.set({ day, symptoms: { pain: 0, ...no } });
+  assert.equal(trend(big, { month: "2026-12" }).direction, "unknown", "22 days still to come look like gaps");
+  const soFar = trend(big, { month: "2026-12", to: "2026-12-09" });
+  assert.deepEqual([soFar.current.to, soFar.current.per30Days, soFar.direction], ["2026-12-09", 0, "better"]);
+  assert.throws(() => trend(big, { month: "2026-12", to: "2026-11-30" }), /in or after 2026-12/);
 });
 
 test("measures and counts: COPD peak flow, endometriosis pain episodes", () => {

@@ -11,13 +11,38 @@ npm install symptomkit
 
 No dependencies · ESM · TypeScript types included · Node, browsers, Expo / React Native
 
-> **Status: 0.4 — building in the open.** Days, diary definitions, entries,
-> the log, statistics, a doctor report in 35 languages and FHIR export and
-> import are done and tested. Coming next: a demo and 1.0. See the
-> [roadmap](#roadmap).
+> **Status: 0.5 — building in the open.** Days, diary definitions, entries,
+> the log, statistics, a doctor report in 35 languages, FHIR export and import,
+> and a [demo](#try-the-demo) are done and tested. Coming next: docs and 1.0.
+> See the [roadmap](#roadmap).
 
 symptomkit **describes and summarises** what a patient records. It doesn't
 diagnose, advise or score licensed questionnaires.
+
+## Try the demo
+
+From a copy of this repository:
+
+```bash
+npm install
+npm run demo        # → http://localhost:3500
+```
+
+A whole symptom diary in one page, with nothing sent anywhere:
+
+- **Three diaries, one library:** headache, COPD and endometriosis — switch
+  between them at the top.
+- **An entry form built from the definition**, with mistakes shown next to the
+  field they're in (try 25 hours of sleep).
+- **A calendar** coloured by severity, with the days nobody filled in hatched.
+- **The numbers:** symptom days, a 7-day average line, last month against the
+  three before, medication, and trigger patterns with Fisher's test.
+- **The doctor report** in any of the 35 languages, ready to print.
+- **FHIR export and import** — export, clear the diary, import, and it's all back.
+
+"Fill with 4 months of sample data" makes a believable diary in which some
+triggers really cause symptoms and others are noise: the real ones come out
+as patterns, the noise doesn't.
 
 ## Why
 
@@ -195,7 +220,7 @@ s.streaks;        // { longestSymptomFree: { length: 6, from, to }, longestWithS
 | `summarize(log, { from, to, minCoverage?, minDays?, medicationLimit? })` | coverage, symptom days (count, rate, per 30 days), each symptom, medications, medication days by kind, measures (mean, median, min, max, first, last), streaks, warnings |
 | `monthly(log, { from, to, … })` | `summarize` for each calendar month, the edge months cut to the period — ready for a bar chart |
 | `rolling(log, { from, to, window?, minDays?, symptom? })` | a moving average per day for a line chart: the share of symptom days, or one symptom's mean score |
-| `trend(log, { month, against?, tolerance? })` | a month against the months before it: `"better"`, `"worse"`, `"same"` or `"unknown"` |
+| `trend(log, { month, to?, against?, tolerance? })` | a month against the months before it: `"better"`, `"worse"`, `"same"` or `"unknown"` — pass `to: today` for the month you're in |
 | `triggers(log, { from, to, lag?, minDays? })` | per trigger: how often symptoms came with it and without it, the difference, and a `pValue` |
 | `fisherExact(a, b, c, d)` | Fisher's exact test (two-sided) for a 2×2 table |
 
@@ -328,7 +353,8 @@ official HL7 validator as well.
       monthly, rolling, trends, triggers — with "not enough data" when there isn't
 - [x] A doctor report: a printable page in 35 languages
 - [x] Export and import as FHIR R4 (Questionnaire, QuestionnaireResponse, Observation)
-- [ ] A demo diary, docs, 1.0
+- [x] A demo: three diaries, entries, calendar, statistics, report, FHIR
+- [ ] Docs, CI, 1.0
 
 ## License
 

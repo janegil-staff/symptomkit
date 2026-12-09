@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — unreleased
+
+- A browser demo (`npm run demo`): headache, COPD and endometriosis diaries,
+  an entry form built from the definition with errors by each field, a
+  calendar, statistics, trigger patterns, the doctor report in 35 languages,
+  and FHIR export and import — all in the browser, saved in localStorage.
+- `trend()` takes `to`, so the month you're in can be compared without the
+  days still to come counting as not filled in.
+
 ## 0.4.0 — unreleased
 
 - `toFhir`: the diary as an HL7 FHIR R4 Bundle — a Questionnaire from the

@@ -1,6 +1,6 @@
 {
   "name": "symptomkit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "The hard parts of a symptom diary app: days that are right across time zones and clock changes, diary definitions for any condition, checked entries, a log that knows a good day from a missing one, and honest statistics.",
   "type": "module",
   "license": "MIT",
@@ -39,7 +39,8 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "types": "tsc -p tsconfig.json",
-    "prepublishOnly": "npm test && npm run types"
+    "prepublishOnly": "npm test && npm run types",
+    "demo": "node examples/demo/serve.js"
   },
   "devDependencies": {
     "@asymmetrik/fhir-json-schema-validator": "^0.9.8",
