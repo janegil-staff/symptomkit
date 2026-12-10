@@ -14,6 +14,7 @@
 // A report describes what was recorded. It doesn't diagnose, and says so.
 
 import { summarize, monthly, triggers as triggerStats } from "./stats.js";
+import { medicationOveruse } from "./overuse.js";
 import { eachDay, monthOf, monthRange, addMonths, weekdayOf, compareDays, daySerial } from "./day.js";
 import { DiaryError } from "./errors.js";
 import { STRINGS, RTL, matchLocale } from "./i18n.js";
@@ -49,9 +50,7 @@ export function buildReport(log, options) {
   const diary = log.diary;
 
   const scaleSymptoms = diary.symptoms.filter((s) => s.type === "scale");
-  const calendarSymptom = options.calendarSymptom
-    ? diary.symptoms.find((s) => s.id === options.calendarSymptom)
-    : scaleSymptoms[0];
+  const calendarSymptom = options.calendarSymptom ? diary.symptoms.find((s) => s.id === options.calendarSymptom) : scaleSymptoms[0];
   if (options.calendarSymptom && (!calendarSymptom || calendarSymptom.type !== "scale")) {
     throw new DiaryError(`calendarSymptom must be a scale symptom of this diary, got "${options.calendarSymptom}"`);
   }
@@ -104,6 +103,11 @@ export function buildReport(log, options) {
     })),
     calendar: { symptom: calendarSymptom?.id ?? null, levels, months: calendar },
     triggers: triggerStats(log, { from, to, lag: options.triggerLag ?? 0 }),
+    // Medication days against the ICHD-3 limits, when the diary's medications have classes.
+    // At least 4 months back (to see "more than 3 months"), at most 12, whatever the report's period.
+    overuse: diary.medications.some((m) => m.class)
+      ? medicationOveruse(log, { month: monthOf(to), months: Math.max(4, Math.min(12, months.length)), minCoverage: options.minCoverage })
+      : null,
     triggerMaxP: options.triggerMaxP ?? 0.05,
     triggerLag: options.triggerLag ?? 0,
     notes,
@@ -113,8 +117,7 @@ export function buildReport(log, options) {
 /** @typedef {ReturnType<typeof buildReport>} Report */
 
 /** @param {unknown} s */
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
 /** Colours for severity levels, from light amber to deep red. @param {number} level @param {number} levels */
 function levelColour(level, levels) {
@@ -191,7 +194,9 @@ export function renderReport(report, options = {}) {
   };
   const calendarHtml = report.calendar.months
     .map((m) => {
-      const blanks = Array(m.firstWeekday - 1).fill(`<span class="d out"></span>`).join("");
+      const blanks = Array(m.firstWeekday - 1)
+        .fill(`<span class="d out"></span>`)
+        .join("");
       return `<div class="month"><div class="mname">${esc(monthFmt.format(utc(`${m.month}-01`)))}</div><div class="grid">${weekdays.map((w) => `<span class="wd">${w}</span>`).join("")}${blanks}${m.days.map(cell).join("")}</div></div>`;
     })
     .join("");
@@ -212,7 +217,10 @@ export function renderReport(report, options = {}) {
   const bw = Math.min(48, (W - left - 10) / Math.max(1, bars.length) - 8);
   const y = (/** @type {number} */ v) => top + (H - top - bottom) * (1 - Math.min(v, max) / max);
   const grid = [0, 10, 20, 30]
-    .map((v) => `<line x1="${left}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${left - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${n(v)}</text>`)
+    .map(
+      (v) =>
+        `<line x1="${left}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${left - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${n(v)}</text>`,
+    )
     .join("");
   const barSvg = bars
     .map((m, i) => {
@@ -225,7 +233,10 @@ export function renderReport(report, options = {}) {
     .join("");
   const chart = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(t.per30Days)}" direction="ltr">${grid}${barSvg}</svg>`;
   const monthRows = bars
-    .map((m) => `<tr${m.enoughData ? "" : ` class="thin"`}><td>${esc(monthFmt.format(utc(`${m.month}-01`)))}</td><td>${n(m.filled)} / ${n(m.days)}</td><td>${n(m.symptomDays)}</td><td>${n(m.per30Days)}</td></tr>`)
+    .map(
+      (m) =>
+        `<tr${m.enoughData ? "" : ` class="thin"`}><td>${esc(monthFmt.format(utc(`${m.month}-01`)))}</td><td>${n(m.filled)} / ${n(m.days)}</td><td>${n(m.symptomDays)}</td><td>${n(m.per30Days)}</td></tr>`,
+    )
     .join("");
 
   // ---- symptoms, medications, measures, triggers
@@ -270,6 +281,55 @@ export function renderReport(report, options = {}) {
   const table = (/** @type {string[]} */ head, /** @type {string} */ rows) =>
     `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
 
+  // ---- medication days against the ICHD-3 limits (reports from before 1.1 have no overuse)
+  let overuseHtml = "";
+  const ov = /** @type {import("./overuse.js").OveruseResult | null | undefined} */ (/** @type {any} */ (report).overuse);
+  if (ov && ov.rules.length > 1) {
+    const shown = Math.min(6, ov.months.length); // the last six months fit on a page
+    const start = ov.months.length - shown;
+    /** @type {Record<string, string>} */
+    const ruleText = {
+      ergotamine: t.ergotamine,
+      triptan: t.triptan,
+      paracetamol: t.paracetamol,
+      nsaid: t.nsaid,
+      "other-non-opioid": t.otherNonOpioid,
+      "non-opioid": t.nonOpioid,
+      opioid: t.opioid,
+      combination: t.combination,
+      multiple: t.multiple,
+      headache: t.symptomDays,
+    };
+    /** @type {Record<string, string[]>} */
+    const classesOf = { "other-non-opioid": ["other-non-opioid"], "non-opioid": [], multiple: [], headache: [] };
+    const medNames = (/** @type {string} */ id) =>
+      (classesOf[id] ?? [id])
+        .flatMap((c) => ov.counted[c] ?? [])
+        .map((mid) => label(report.diary.medications.find((m) => m.id === mid) ?? { id: mid }));
+    let anyUnclear = false;
+    const rows = ov.rules
+      .map((r) => {
+        const names = medNames(r.id);
+        const cells = r.days.slice(start).map((d, i) => {
+          const reached = r.reached[start + i];
+          if (reached === true) return `<td class="hit">${n(d)}</td>`;
+          if (reached === null) {
+            anyUnclear = true;
+            return `<td class="unclear"><bdi dir="ltr">${n(d)}?</bdi></td>`;
+          }
+          return `<td>${n(d)}</td>`;
+        });
+        const run = r.monthsInARow > 0 ? `<td class="${r.moreThanThreeMonths ? "hit" : ""}">${n(r.monthsInARow)}</td>` : "<td>–</td>";
+        return `<tr${r.id === "headache" ? ` class="sep"` : ""}><td>${esc(ruleText[r.id] ?? r.id)}<small class="ichd"> ICHD-3 ${esc(r.ichd)}${names.length ? ` · ${esc(names.join(", "))}` : ""}</small></td><td><bdi dir="ltr">≥ ${n(r.limit)}</bdi></td>${cells.join("")}${run}</tr>`;
+      })
+      .join("");
+    const head = [t.medication, t.limit, ...ov.months.slice(start).map((m) => monthShort.format(utc(`${m.month}-01`))), t.inARow];
+    overuseHtml = section(
+      t.overuse,
+      `<div class="wide">${table(head, rows)}</div><p class="small">${esc(t.overuseNote)}${anyUnclear ? ` ${esc(t.unclear)}` : ""}</p>`,
+    );
+  }
+
   return `<!doctype html>
 <html lang="${esc(lang)}" dir="${dir}">
 <head>
@@ -291,6 +351,7 @@ ${section(t.calendar, `<div class="months">${calendarHtml}</div>${legend}`)}
 ${section(t.byMonth, `${chart}${table([t.month, t.daysFilled, t.symptomDays, t.per30Days], monthRows)}`)}
 ${section(t.symptoms, table([t.symptom, t.daysWith, t.average, t.worst], symptomRows))}
 ${medRows ? section(t.medications, table([t.medication, "", t.daysTaken, t.doses], medRows)) : ""}
+${overuseHtml}
 ${measureRows ? section(t.measurements, table([t.measurement, t.median, t.lowest, t.highest], measureRows)) : ""}
 ${triggerRows ? section(t.triggers, `${table([t.trigger, t.withTrigger, t.withoutTrigger], triggerRows)}<p class="small">${esc(t.triggersNote)}</p>`) : ""}
 ${noteItems ? section(t.notes, `<ul class="notes">${noteItems}</ul>`) : ""}
@@ -344,6 +405,11 @@ td { padding: 4px 6px; border-bottom: 1px solid #eef0f3; font-variant-numeric: t
 tr.thin td { color: #8a95a3; }
 td small { color: #8a95a3; }
 .small { font-size: 12px; color: #5b6776; margin: 6px 0 0; }
+.wide { overflow-x: auto; }
+td.hit { background: #fde2e1; color: #8f1d1b; font-weight: 700; }
+td.unclear { color: #8a95a3; }
+small.ichd { display: block; font-size: 11px; }
+tr.sep td { border-top: 2px solid #d8dde3; }
 .notes { margin: 0; padding-inline-start: 18px; font-size: 13px; }
 .notes li { margin: 3px 0; white-space: pre-wrap; }
 .notes time { color: #5b6776; font-variant-numeric: tabular-nums; margin-inline-end: 6px; }
