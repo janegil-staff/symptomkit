@@ -22,6 +22,7 @@ const pages = [
   { file: "docs/getting-started.md", out: "getting-started.html", title: "Getting started" },
   { file: "docs/days.md", out: "days.html", title: "Days and time zones" },
   { file: "docs/statistics.md", out: "statistics.html", title: "Honest statistics" },
+  { file: "docs/medication-overuse.md", out: "medication-overuse.html", title: "Medication overuse" },
   { file: "docs/report.md", out: "report.html", title: "The doctor report" },
   { file: "docs/fhir.md", out: "fhir.html", title: "FHIR" },
   { file: "docs/apps.md", out: "apps.html", title: "In your apps" },

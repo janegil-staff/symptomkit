@@ -1,21 +1,24 @@
 {
   "name": "symptomkit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The hard parts of a symptom diary app: days that are right across time zones and clock changes, diary definitions for any condition, checked entries, a log that knows a good day from a missing one, and honest statistics.",
   "type": "module",
   "license": "MIT",
-  "author": "Jan Egil Staff Øvretveit (Qup DA)",
+  "author": "Jan Egil Staff \u00d8vretveit (Qup DA)",
   "keywords": [
-    "symptom-diary",
-    "health",
-    "diary",
-    "patient-reported",
-    "headache",
+    "atc",
     "copd",
+    "diary",
     "endometriosis",
-    "time-zone",
+    "expo",
+    "headache",
+    "health",
+    "ichd-3",
+    "medication-overuse",
+    "patient-reported",
     "react-native",
-    "expo"
+    "symptom-diary",
+    "time-zone"
   ],
   "sideEffects": false,
   "engines": {

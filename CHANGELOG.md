@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0 — 2026-12-10
+
+Nothing changes for existing diaries, logs or reports.
+
+- Medications can have an `atc` code and a `class` (`ergotamine`,
+  `triptan`, `paracetamol`, `nsaid`, `other-non-opioid`, `opioid`,
+  `combination`, `other`); the class comes from the ATC code when it isn't
+  given. `classFromAtc`, `isAtc` and `MED_CLASSES` are exported.
+- `medicationOveruse(log, { month, months, minCoverage })`: medication days
+  per calendar month against the ICHD-3 limits for medication-overuse
+  headache (section 8.2) — each class, all non-opioid painkillers together,
+  several classes together, and headache days — with the months in a row
+  each limit was reached. Months below a limit with too few days recorded
+  are unclear (`null`), never "below". It counts; it doesn't diagnose.
+- The doctor report shows the same as a table, in all 35 languages, when
+  the diary's medications have classes. Reports saved with 1.0 still render.
+- The FHIR Questionnaire carries a medication's ATC code.
+- A new guide, *Medication overuse*, and ATC codes in the demo's headache diary.
+
 ## 1.0.0 — 2026-12-09
 
 The API is stable: from here, breaking changes only in a new major version.

@@ -160,7 +160,8 @@ Codes are stable, so your UI can translate them; messages are for developers.
 **Symptoms** are `scale` (`scale: [min, max]`, optional `countsFrom` — the
 lowest score that makes it a symptom day), `yes-no`, or `count` (attacks,
 episodes; `max`). **Medications** have a `kind` (`acute`, `preventive`,
-`rescue`, `other`) and a `maxDoses` per day. **Measures** are numbers in a
+`rescue`, `other`) and a `maxDoses` per day, and can have an `atc` code or a
+`class` (triptan, nsaid, …) for [counting medication overuse](docs/medication-overuse.md). **Measures** are numbers in a
 range with a number of `decimals` (peak flow, SpO₂, temperature, sleep hours).
 
 An **entry** is one day:
@@ -242,6 +243,33 @@ recorded, worth talking about with a doctor, not proof of a cause.
 **Trend** compares symptom days per 30 days with the `against` (3) months
 before. A change smaller than `tolerance` (2 days per 30) is `"same"`; with
 too little data on either side it's `"unknown"`, never a guess.
+
+## Medication overuse
+
+Medication days per calendar month next to the ICHD-3 limits for
+medication-overuse headache: triptans, ergotamine, opioids and combination
+painkillers on 10 days, paracetamol and NSAIDs on 15, all non-opioid
+painkillers together, several classes together — and for how many months in
+a row. Give medications an ATC code and symptomkit knows their class.
+
+```js
+// overuse.js
+import { defineDiary, medicationOveruse } from "symptomkit";
+
+const headache = defineDiary({
+  id: "headache",
+  symptoms: [{ id: "pain", type: "scale", scale: [0, 3] }],
+  medications: [{ id: "sumatriptan", kind: "acute", atc: "N02CC01" }, { id: "ibuprofen", kind: "acute", atc: "M01AE01" }],
+});
+
+const r = medicationOveruse(log, { month: "2026-11", months: 6 });
+r.rules[0]; // { id: "triptan", ichd: "8.2.2", limit: 10, days: [4, 8, 11, 12, 10, 13],
+            //   reached: [false, false, true, true, true, true], monthsInARow: 4, moreThanThreeMonths: true }
+```
+
+It counts and compares; it doesn't diagnose. A month below a limit with too
+few days recorded is `null` — unclear — never "fine". The doctor report shows
+the same as a table. See [the guide](docs/medication-overuse.md).
 
 ## The doctor report
 
@@ -352,6 +380,8 @@ FHIR profile (for example a national one), run your bundles through the
 - Days, time zones, diary definitions, entries and the log
 - Statistics: symptom days, severity, streaks, medication days, measures,
   monthly, rolling, trends and triggers — with "not enough data" when there isn't
+- Medication days against the ICHD-3 limits for medication overuse, with
+  medication classes from ATC codes
 - A doctor report: a printable page in 35 languages
 - Export and import as FHIR R4 (Questionnaire, QuestionnaireResponse, Observation)
 - A live demo with three diaries, and guides

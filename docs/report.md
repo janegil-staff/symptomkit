@@ -23,6 +23,8 @@ scripts and nothing loaded from elsewhere.
   symptom by default), with the gaps hatched.
 - Symptom days per month, as a chart and a table.
 - Symptoms, the medicines that were taken, and measurements.
+- Medication days per month against the ICHD-3 limits, when the diary's
+  medications have classes — see [medication overuse](medication-overuse.md).
 - Trigger patterns that pass Fisher's test.
 - The patient's notes, and a line saying it isn't a diagnosis.
 

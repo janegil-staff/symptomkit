@@ -38,7 +38,7 @@ const problems = [];
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
   const page = await browser.newPage();
-  for (const name of ["index", "getting-started", "days", "statistics", "report", "fhir", "apps"]) {
+  for (const name of ["index", "getting-started", "days", "statistics", "medication-overuse", "report", "fhir", "apps"]) {
     await page.goto(`${base}${name}.html`);
     const links = await page.$$eval("a[href]", (els) => els.map((e) => /** @type {HTMLAnchorElement} */ (e).href));
     for (const href of links) {
@@ -67,6 +67,16 @@ try {
     const patterns = await demo.$$eval("#triggers .pill.yes", (els) => els.length);
     if (patterns < 1) problems.push(`demo ${kind}: no trigger pattern found in the sample data`);
   }
+  // the headache diary's medicines have ATC codes, so its report shows medication days against the ICHD-3 limits
+  await demo.click('[data-kind="headache"]');
+  await demo.click("#sample");
+  await demo.click("#open-report");
+  await demo.frameLocator("#report-frame").locator("footer").waitFor();
+  const reportText = (await demo.frameLocator("#report-frame").locator("body").textContent()) ?? "";
+  if (!reportText.includes("ICHD-3 8.2.2")) problems.push("demo: the headache report has no medication-days table");
+  await demo.click("#close-report");
+  await demo.click('[data-kind="endometriosis"]');
+  await demo.click("#sample");
   await demo.selectOption("#locale", "ar");
   await demo.click("#open-report");
   const dir = await demo.frameLocator("#report-frame").locator("html").getAttribute("dir");

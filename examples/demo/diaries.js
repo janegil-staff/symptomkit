@@ -18,8 +18,8 @@ export const DIARIES = {
         { id: "aura", type: "yes-no", label: "Aura" },
       ],
       medications: [
-        { id: "triptan", kind: "acute", maxDoses: 3, label: "Sumatriptan" },
-        { id: "paracetamol", kind: "acute", maxDoses: 8, label: "Paracetamol" },
+        { id: "triptan", kind: "acute", maxDoses: 3, label: "Sumatriptan", atc: "N02CC01" },
+        { id: "paracetamol", kind: "acute", maxDoses: 8, label: "Paracetamol", atc: "N02BE01" },
         { id: "propranolol", kind: "preventive", maxDoses: 2, label: "Propranolol" },
       ],
       triggers: [
