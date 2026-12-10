@@ -168,6 +168,8 @@ export function toQuestionnaire(diary, options = {}) {
       item: diary.medications.map((m) => ({
         linkId: `medications.${m.id}`,
         text: label(m),
+        // the WHO ATC code, when the diary gives one
+        ...(m.atc ? { code: [{ system: "http://www.whocc.no/atc", code: m.atc }] } : {}),
         type: "integer",
         extension: [
           { url: EXT_MIN, valueInteger: 1 },

@@ -17,6 +17,7 @@
 
 import { DiaryError, problems, isPlainObject } from "./errors.js";
 import { isDay, parseTime, dayOf } from "./day.js";
+import { MED_CLASSES, classFromAtc, isAtc } from "./medclass.js";
 
 const ID_RE = /^[a-z][a-z0-9_-]{0,39}$/i;
 const ENTRY_KEYS = new Set(["day", "symptoms", "medications", "triggers", "measures", "note"]);
@@ -27,7 +28,9 @@ const MED_KINDS = ["acute", "preventive", "rescue", "other"];
  *   | { id: string, type: "yes-no", label?: string }
  *   | { id: string, type: "count", max: number, label?: string }} Symptom
  *   countsFrom: the lowest score that makes it a symptom day (default: one above the minimum)
- * @typedef {{ id: string, kind: "acute" | "preventive" | "rescue" | "other", maxDoses: number, label?: string }} Medication
+ * @typedef {{ id: string, kind: "acute" | "preventive" | "rescue" | "other", maxDoses: number, label?: string, atc?: string, class?: import("./medclass.js").MedClass }} Medication
+ *   atc: the ATC code, if given. class: for counting medication days against the ICHD-3 limits —
+ *   given, or worked out from atc; left out when neither says.
  * @typedef {{ id: string, label?: string }} Trigger
  * @typedef {{ id: string, min: number, max: number, decimals: number, unit?: string, label?: string }} Measure
  *
@@ -128,7 +131,19 @@ export function defineDiary(config) {
     if (!MED_KINDS.includes(kind)) p.add(`${path}.kind`, "BAD_KIND", `kind must be one of ${MED_KINDS.join(", ")}`);
     const maxDoses = m.maxDoses ?? 20;
     if (!Number.isInteger(maxDoses) || maxDoses < 1) p.add(`${path}.maxDoses`, "BAD_NUMBER", "maxDoses must be a whole number ≥ 1");
-    medications.push({ id: m.id, kind: /** @type {Medication["kind"]} */ (kind), maxDoses, ...(typeof m.label === "string" ? { label: m.label } : {}) });
+    if (m.atc !== undefined && !isAtc(m.atc)) p.add(`${path}.atc`, "BAD_ATC", `atc must be an ATC code like "N02CC01", got ${JSON.stringify(m.atc)}`);
+    if (m.class !== undefined && !MED_CLASSES.includes(/** @type {any} */ (m.class)))
+      p.add(`${path}.class`, "BAD_CLASS", `class must be one of ${MED_CLASSES.join(", ")}`);
+    // A class given by hand wins over the one from the ATC code
+    const medClass = MED_CLASSES.includes(/** @type {any} */ (m.class)) ? m.class : isAtc(m.atc) ? classFromAtc(m.atc) : undefined;
+    medications.push({
+      id: m.id,
+      kind: /** @type {Medication["kind"]} */ (kind),
+      maxDoses,
+      ...(typeof m.label === "string" ? { label: m.label } : {}),
+      ...(isAtc(m.atc) ? { atc: m.atc } : {}),
+      ...(medClass ? { class: medClass } : {}),
+    });
   });
 
   /** @type {Trigger[]} */
